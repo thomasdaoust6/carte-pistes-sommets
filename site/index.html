@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Pistes ouvertes sur la carte</title>
+<meta name="claude:search" content="Carte interactive des pistes de ski des Sommets (Saint-Sauveur, Avila, Morin Heights, Olympia, Gabriel, Edelweiss). Chaque piste et chaque remontée est tracée en vert si elle est ouverte, en rouge pointillé si elle est fermée. On choisit la station, le jour ou le soir, on filtre, on zoome et on touche une piste pour voir ses détails. Ski trail map with open and closed runs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1730);--ink:light-dark(#17224a,#eef2ff);--soft:light-dark(#56607f,#aab5d6);--line:light-dark(#d9deeb,#2b3763);--navy:#1b2a5c;--on:#00b257;--off:#e3202e;--ontxt:light-dark(#007a3c,#4fe39a);--offtxt:light-dark(#c01522,#ff8f95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,"Avenir Next",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1400px;margin:auto;padding:0 20px}
+header{background:var(--navy);color:#fff;padding:20px 0 0}
+h1{margin:0;font-size:clamp(28px,4vw,42px);line-height:1.05;font-weight:700}
+header p{margin:6px 0 14px;color:#cdd7f7}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #ffc629;outline-offset:2px}
+nav{display:flex;overflow-x:auto;gap:4px}
+nav button{flex:none;padding:8px 16px 10px;border-radius:10px 10px 0 0;color:#dfe6ff;font-weight:500;text-align:left;line-height:1.2}
+nav small{display:block;font-size:13px;opacity:.85}
+nav [aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav button:focus-visible{outline-offset:-4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding-block:12px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{padding:0 14px;font-weight:500}
+.seg [aria-pressed=true]{background:light-dark(#1b2a5c,#eef2ff);color:light-dark(#fff,#17224a)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key svg{width:34px;height:12px}
+#map{position:relative;margin:auto;background:#cfdcf3;overflow:hidden;user-select:none;-webkit-user-select:none}
+#svg{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+#svg.z{touch-action:none}#svg.drag{cursor:grabbing}
+#svg image{filter:saturate(.5) brightness(1.03)}
+#svg path,#svg circle{vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#svg .case{stroke:#fff;stroke-width:9}
+#svg .o .ln{stroke:var(--on);stroke-width:5.5}
+#svg .f .case{stroke-width:5.5;opacity:.9}#svg .f .ln{stroke:var(--off);stroke-width:3;stroke-dasharray:7 6}
+#svg .n .case{stroke-width:4;opacity:.7}#svg .n .ln{stroke:#68718c;stroke-width:2.5;stroke-dasharray:1 7}
+#svg .lift .ln{stroke-width:3}#svg .lift .case{stroke-width:6}
+#svg .end{stroke:#fff;stroke-width:1.5}
+#svg .o .end{fill:var(--on)}#svg .f .end{fill:var(--off)}#svg .n .end{fill:#68718c}
+#svg .hit{stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:pointer}#svg circle.hit{pointer-events:all}
+#svg.busy g.t:not(.hot){opacity:.3}
+#svg .hot .case{stroke:#ffc629;stroke-width:13;opacity:1}
+#noms{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#noms span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1;font-weight:600;padding:3px 6px;border-radius:6px;background:#fff;color:#17224a;box-shadow:0 0 0 1px #17224a26}
+#noms .o{background:#00713a;color:#fff}#noms .f{color:#b3131f}#noms .n{color:#56607f;font-weight:500}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+.zoom button{width:44px;background:#fff;color:#17224a;border-radius:10px;font-size:22px;line-height:1;box-shadow:0 1px 5px #0005}
+.zoom #fit{font-size:13px;font-weight:600}
+#tip{position:absolute;left:0;top:0;max-width:260px;background:#17224a;color:#fff;border-radius:10px;padding:9px 13px;pointer-events:none;line-height:1.35;box-shadow:0 3px 14px #0006;font-size:15px}
+#tip b{display:block;font-size:17px}
+main h2{font-size:22px;margin:26px 0 4px}
+ul{list-style:none;margin:0;padding:0;columns:300px 4;column-gap:32px}
+li{break-inside:avoid;border-bottom:1px solid var(--line)}
+li button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:6px 4px;line-height:1.25}
+li button:hover{background:light-dark(#eef2fb,#1b2750)}
+li svg{flex:none;width:22px;height:18px}
+li span{flex:1}li em{font-style:normal;font-weight:600;font-size:14px}
+.o em{color:var(--ontxt)}.f em{color:var(--offtxt)}.n em{color:var(--soft);font-weight:500}
+footer{margin:34px 0 0;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}a{color:inherit}
+@media(max-width:600px){.in{padding:0 16px}.seg button{padding:0 11px}}
+</style></head><body>
+<header><div class="in"><h1>Pistes ouvertes sur la carte</h1><p id="maj">Chargement des conditions…</p>
+<nav role="tablist" aria-label="Station" id="tabs"></nav></div></header>
+<div class="in bar">
+<div class="seg" id="quand" role="group" aria-label="Période"><button id="q0">Jour</button><button id="q1">Soir</button></div>
+<div class="seg" id="filtre" role="group" aria-label="Afficher"><button id="ftout">Tout</button><button id="fo">Ouvertes</button><button id="ff">Fermées</button></div>
+<div class="key">
+<span class="k"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="var(--on)" stroke-width="5.5" stroke-linecap="round"/></svg>Ouverte</span>
+<span class="k"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="var(--off)" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/></svg>Fermée</span>
+<span class="k" id="kn"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="#7a84a3" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/></svg>Pas de ski de soirée</span>
+<span class="k"><svg viewBox="0 0 34 12"><path d="M5 6H29" stroke="currentColor" stroke-width="2.5"/><circle cx="5" cy="6" r="4.5" fill="currentColor"/><circle cx="29" cy="6" r="4.5" fill="currentColor"/></svg>↑ Remontée</span>
+</div></div>
+<div id="map"><svg id="svg" role="img" aria-label="Carte des pistes; la liste complète est sous la carte"></svg><div id="noms" aria-hidden="true"></div>
+<div class="zoom"><button id="plus" aria-label="Agrandir">+</button><button id="moins" aria-label="Réduire">−</button><button id="fit" aria-label="Vue complète">Tout</button></div>
+<div id="tip" hidden></div></div>
+<main class="in"><h2 id="hp">Pistes</h2><ul id="lp"></ul><h2 id="hr">Remontées</h2><ul id="lr"></ul>
+<footer><p>Page non officielle. Conditions et illustrations des cartes : <a href="https://www.sommets.com/fr/quoi-faire/ski-et-planche/conditions-des-pistes/">sommets.com</a>. Le relevé est revérifié environ toutes les heures; en cas de doute, consultez le site avant de partir.</p>
+<p id="note"></p></footer></main>
+<script>{
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const el=(n,a={},p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e};
+const NOTES={avila:'La remontée « La Grosse Corde » est nommée « Fil neige » sur la carte de Saint-Sauveur.',gabriel:'La carte nomme les deux télésièges de droite « Quadruple » : l’attribution entre Jacques Lavoie et Denis Forget est à confirmer. Le « T-Bar » correspond au « Rocket ».',olympia:'Certaines pistes de sous-bois n’ont pas de tracé sur la carte d’origine; leur nom sert alors de repère.'};
+let D,T,st,q=new Date().getHours()>=16?1:0,f='tout',view,home,items=[],hot=null;
+const ICON={Facile:'<circle cx="11" cy="9" r="6.5" fill="#1f9d55"/>',Difficile:'<rect x="5" y="3" width="12" height="12" fill="#1a74c4"/>','Très difficile':'<path d="M11 1l8 8-8 8-8-8z" fill="currentColor"/>','Extrême':'<path d="M7 2l6 7-6 7-6-7zM15 2l6 7-6 7-6-7z" fill="currentColor"/>','Parc à neige':'<rect x="1" y="4" width="20" height="10" rx="5" fill="#ee7d15"/>'};
+const LIFT='<path d="M2 14L20 4" stroke="currentColor" stroke-width="2"/><circle cx="3" cy="13.500" r="3" fill="currentColor"/><circle cx="19" cy="4.500" r="3" fill="currentColor"/>';
+const cls=x=>x[3+q]===null?'n':x[3+q]?'o':'f';
+const mot=(v,l)=>v===null?'non offerte':v?'ouverte':'fermée';
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const nb=(a,k)=>a.filter(x=>x[3+k]===1).length+' / '+a.filter(x=>x[3+k]!==null).length;
+
+function curve(p){ // Catmull-Rom vers Bézier
+  if(p.length<3)return 'M'+p.map(a=>a.join(' ')).join('L');
+  let d='M'+p[0].join(' ');
+  for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c,L=Math.hypot(c[0]-b[0],c[1]-b[1]);
+    const h=(u,v,s)=>{const x=v[0]-u[0],y=v[1]-u[1],n=Math.hypot(x,y)||1,k=s*Math.min(L/3,n/6);return[x/n*k,y/n*k]};
+    const m=h(a,c,1),n=h(b,e,-1);d+=`C${(b[0]+m[0]).toFixed(1)} ${(b[1]+m[1]).toFixed(1)} ${(c[0]+n[0]).toFixed(1)} ${(c[1]+n[1]).toFixed(1)} ${c[0]} ${c[1]}`}
+  return d}
+
+function draw(){
+  const s=$('svg'),C=T[st.carte];s.replaceChildren();items=[];
+  el('image',{href:`cartes/${st.carte}.jpg`,width:C.w,height:C.h},s);
+  const all=[...st.pistes.map(x=>[x,0]),...st.remontees.map(x=>[x,1])];
+  const rang={n:0,f:1,o:2};let b=[1e9,1e9,-1e9,-1e9];
+  all.sort((a,c)=>rang[cls(a[0])]-rang[cls(c[0])]);
+  for(const[x,l]of all){
+    const P=C[l?'remontees':'pistes'][x[0]];if(!P)continue;
+    P.flat().forEach(([X,Y])=>{b=[Math.min(b[0],X),Math.min(b[1],Y),Math.max(b[2],X),Math.max(b[3],Y)]});
+    const k=cls(x);if(f==='o'&&k!=='o'||f==='f'&&k!=='f')continue;
+    const g=el('g',{class:`t ${k}${l?' lift':''}`},s);
+    for(const c of['case','ln','hit'])for(const p of P){
+      if(p.length>1)el('path',{class:c,d:l?'M'+p.map(a=>a.join(' ')).join('L'):curve(p)},g);
+      else if(c==='hit')el('circle',{class:c,cx:p[0][0],cy:p[0][1],r:14},g)}
+    for(const p of P)if(l||p.length<2)for(const e of p.length>1?[p[0],p.at(-1)]:p)el('circle',{class:'end',cx:e[0],cy:e[1],r:p.length>1?5:8},g);
+    const it={g,x,l,P};items.push(it);
+    g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!drag)show(it,e)});
+    g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&hot===it&&!drag)place(e)});
+    g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+    g.addEventListener('click',e=>{if(moved<6){show(it,e);e.stopPropagation()}});
+  }
+  const m=45;b=[Math.max(0,b[0]-m),Math.max(0,b[1]-m),Math.min(C.w,b[2]+m),Math.min(C.h,b[3]+m)];
+  home=b;
+}
+function size(){ // hauteur du cadre selon la station
+  const M=$('map'),C=T[st.carte],H=innerHeight*.8,bh=home[3]-home[1];M.style.maxWidth=innerWidth>700?Math.round(Math.max(600,H*C.w/bh))+'px':'';
+  const W=M.clientWidth,r=bh/(home[2]-home[0]);
+  $('map').style.height=Math.round(Math.max(Math.min(300,W),Math.min(W*r,H)))+'px';
+}
+const ratio=()=>$('map').clientHeight/$('map').clientWidth;
+let raf=0;
+const court=n=>n.replace(/^\(.*?\)\s*/,'').replace('Ski de randonnée | ','').replace(/ \(.*\)$/,'');
+function noms(){ // noms affichés là où il reste de la place, pistes ouvertes d'abord
+  const N=$('noms'),W=N.clientWidth,H=N.clientHeight,k=W/view.w,pris=[[W-60,0,W,160]],R={o:0,f:1,n:2},out=[];
+  const ord=[...items].sort((a,b)=>R[cls(a.x)]-R[cls(b.x)]||a.l-b.l);
+  for(const it of ord){const s=document.createElement('span');s.className=cls(it.x);s.textContent=(it.l?'↑ ':'')+court(it.x[0]);N.append(s);out.push([it,s])}
+  const dim=out.map(([,s])=>[s.offsetWidth,s.offsetHeight]);
+  out.forEach(([it,s],i)=>{const p=it.P.reduce((a,b)=>b.length>a.length?b:a),L=[0];for(let j=1;j<p.length;j++)L.push(L[j-1]+Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]));
+    const[w,h]=dim[i];let ok=0;
+    for(const t of[.5,.4,.6,.3,.7,.2,.8,.12,.88]){const d=t*L.at(-1);let j=L.findIndex(v=>v>=d);if(j<1)j=Math.min(1,p.length-1);
+      const a=p[Math.max(0,j-1)],b=p[j],u=j&&L[j]>L[j-1]?(d-L[j-1])/(L[j]-L[j-1]):0;
+      const X=(a[0]+(b[0]-a[0])*u-view.x)*k-w/2,Y=(a[1]+(b[1]-a[1])*u-view.y)*k-h/2+(p.length<2?20:0),B=[X,Y,X+w,Y+h];
+      if(X<2||Y<2||X+w>W-2||Y+h>H-2||pris.some(q=>B[0]<q[2]+3&&B[2]>q[0]-3&&B[1]<q[3]+3&&B[3]>q[1]-3))continue;
+      pris.push(B);s.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`;ok=1;break}
+    if(!ok)s.remove()});
+  N.replaceChildren(...out.map(o=>o[1]).filter(s=>s.style.transform))}
+function maxW(){const C=T[st.carte];return Math.min(C.w,C.h/ratio())}
+function reset(){const w=Math.min(maxW(),Math.max(home[2]-home[0],(home[3]-home[1])/ratio()));
+  view={w,x:(home[0]+home[2]-w)/2,y:(home[1]+home[3]-w*ratio())/2};apply()}
+function apply(){const C=T[st.carte];view.w=Math.max(140,Math.min(maxW(),view.w));const h=view.w*ratio();
+  view.x=Math.max(0,Math.min(C.w-view.w,view.x));view.y=Math.max(0,Math.min(C.h-h,view.y));
+  $('svg').setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${h}`);
+  const base=Math.min(maxW(),Math.max(home[2]-home[0],(home[3]-home[1])/ratio()));$('svg').classList.toggle('z',view.w<base*.97);cancelAnimationFrame(raf);raf=requestAnimationFrame(noms)}
+function zoom(k,cx,cy){const r=$('map').getBoundingClientRect(),u=cx===undefined?.5:(cx-r.left)/r.width,v=cy===undefined?.5:(cy-r.top)/r.height,h=view.w*ratio();
+  const X=view.x+u*view.w,Y=view.y+v*h;view.w=Math.max(140,Math.min(maxW(),view.w/k));view.x=X-u*view.w;view.y=Y-v*view.w*ratio();apply();hide()}
+
+function fill(it){const[x,l]=[it.x,it.l],t=$('tip');t.replaceChildren();
+  const b=document.createElement('b');b.textContent=(l?'↑ ':'')+x[0];t.append(b);
+  for(const s of[[x[1],x[2]].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', '),`Jour : ${mot(x[3])}`,`Soir : ${mot(x[4])}`]){const d=document.createElement('div');d.textContent=s;t.append(d)}}
+function show(it,e){hide();hot=it;it.g.classList.add('hot');$('svg').classList.add('busy');fill(it);$('tip').hidden=false;place(e)}
+function place(e){const r=$('map').getBoundingClientRect(),t=$('tip');let x,y;
+  if(e&&e.clientX){x=e.clientX-r.left;y=e.clientY-r.top}else{const p=hot.P[0],m=p[p.length>>1];x=(m[0]-view.x)/view.w*r.width;y=(m[1]-view.y)/view.w*r.width}
+  x=x+18+t.offsetWidth>r.width?x-18-t.offsetWidth:x+18;y=Math.min(r.height-t.offsetHeight-6,y+14);
+  t.style.transform=`translate(${Math.max(6,x)}px,${Math.max(6,y)}px)`}
+function hide(){if(hot)hot.g.classList.remove('hot');hot=null;$('svg').classList.remove('busy');$('tip').hidden=true}
+
+const pts=new Map();let drag=false,moved=0,pinch=0;
+$('svg').addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
+addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
+  if(pts.size===1){const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.hypot(dx,dy);
+    if(moved>=6){if(!drag){drag=true;hide();$('svg').classList.add('drag')}const k=view.w/$('map').clientWidth;view.x-=dx*k;view.y-=dy*k;apply()}}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=99;if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{pts.delete(e.pointerId);pinch=0;if(!pts.size){drag=false;$('svg').classList.remove('drag')}});
+$('svg').addEventListener('click',()=>{if(moved<6)hide()});
+$('svg').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.004),e.clientX,e.clientY)},{passive:false});
+$('svg').addEventListener('dblclick',e=>zoom(1.8,e.clientX,e.clientY));
+$('plus').onclick=()=>zoom(1.5);$('moins').onclick=()=>zoom(1/1.5);$('fit').onclick=()=>{hide();reset()};
+
+function list(id,a,l){const R={o:0,f:1,n:2},u=$(id);u.replaceChildren();
+  a.filter(x=>f==='tout'||cls(x)===f).sort((x,y)=>R[cls(x)]-R[cls(y)]||x[0].localeCompare(y[0],'fr')).forEach(x=>{
+    const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('em');
+    li.className=cls(x);b.innerHTML=`<svg viewBox="0 0 22 18" aria-hidden="true">${l?LIFT:ICON[x[1]]||''}</svg>`;
+    n.textContent=x[0];m.textContent=cap(mot(x[3+q]));b.append(n,m);li.append(b);u.append(li);
+    b.onclick=()=>{const it=items.find(i=>i.x===x);if(!it)return;const p=it.P.flat(),X=p.map(a=>a[0]),Y=p.map(a=>a[1]);
+      const cx=(Math.min(...X)+Math.max(...X))/2,cy=(Math.min(...Y)+Math.max(...Y))/2;view.x=cx-view.w/2;view.y=cy-view.w*ratio()/2;apply();show(it);
+      $('map').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+  if(!u.children.length){const li=document.createElement('li');li.textContent='Aucune pour cette période.';u.append(li)}}
+function ui(){
+  [0,1].forEach(i=>$('q'+i).setAttribute('aria-pressed',q===i));
+  for(const k of['tout','o','f'])$('f'+k).setAttribute('aria-pressed',f===k);
+  $('kn').hidden=!q;$('kn').style.display=q?'':'none';
+  $('tabs').replaceChildren(...D.stations.map(s=>{const b=document.createElement('button'),c=document.createElement('small');b.id='t-'+s.id;b.setAttribute('role','tab');b.setAttribute('aria-selected',s===st);
+    b.textContent=s.nom.replace('Sommet ','');c.textContent=q&&!s.pistes.some(x=>x[4]!==null)?'pas de soirée':nb(s.pistes,q)+' ouvertes';b.append(c);b.onclick=()=>{location.hash=s.id;go(s.id);$('t-'+s.id).focus({preventScroll:true})};return b}));
+  const quand=q?'le soir':'le jour';
+  $('hp').textContent=`Pistes : ${nb(st.pistes,q)} ouvertes ${quand}`;$('hr').textContent=`Remontées : ${nb(st.remontees,q)} ouvertes ${quand}`;
+  if(q&&!st.pistes.some(x=>x[4]!==null)){$('hp').textContent='Pistes : pas de ski de soirée';$('hr').textContent='Remontées : pas de ski de soirée'}
+  $('note').textContent=NOTES[st.id]||'';list('lp',st.pistes,0);list('lr',st.remontees,1)}
+function go(id){const n=D.stations.find(s=>s.id===id)||D.stations[0];if(n===st)return;st=n;hide();ui();draw();size();reset();
+  const a=$('t-'+st.id),t=$('tabs');t.scrollLeft=a.offsetLeft-t.offsetLeft-20}
+const again=()=>{hide();ui();draw();apply()};
+[0,1].forEach(i=>$('q'+i).onclick=()=>{q=i;again()});for(const k of['tout','o','f'])$('f'+k).onclick=()=>{f=k;again()};
+document.fonts?.ready.then(()=>st&&noms());
+addEventListener('hashchange',()=>D&&go(location.hash.slice(1)));
+let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(st&&w!==lastW){lastW=w;hide();size();reset()}});ro.observe(document.body);
+let direct='attente';
+function entete(){const e=$('maj'),v=D.verifie&&new Date(D.verifie),h=v?(Date.now()-v)/36e5:0;
+  let t='Conditions publiées par les Sommets le '+D.maj+'.';
+  if(direct==='oui'&&v)t+=h>3?' Attention : dernière vérification le '+v.toLocaleString('fr-CA',{dateStyle:'long',timeStyle:'short'})+'.':' Vérifié à '+v.toLocaleTimeString('fr-CA',{hour:'numeric',minute:'2-digit'})+'.';
+  if(direct==='attente')t+=' Recherche d’une mise à jour…';
+  if(direct==='non')t+=' Relevé figé : connectez-vous à Claude pour voir la mise à jour horaire.';
+  e.textContent=t}
+function recevoir(d){D=d;const id=st?st.id:null;if(!id){entete();return go(location.hash.slice(1))}
+  st=D.stations.find(s=>s.id===id)||D.stations[0];entete();again()}
+Promise.all(['conditions.json','traces.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()}))).then(async([d,t])=>{T=t;recevoir(d);
+  const fige=setTimeout(()=>{if(direct==='attente'){direct='non';entete()}},12000);
+  const db=window.claude?.use?await window.claude.use('db').catch(()=>null):null;
+  if(!db){clearTimeout(fige);direct=D.verifie?'oui':'non';entete();
+    if(D.verifie)setInterval(()=>fetch('conditions.json',{cache:'no-store'}).then(r=>r.json()).then(n=>{if(n.verifie!==D.verifie)recevoir(n);else entete()}).catch(entete),6e5);
+    return}
+  db.doc('conditions/actuel').onSnapshot(x=>{if(!x.exists)return;const v=x.data();try{const n=JSON.parse(v.json);if(!n.stations?.length)return;n.verifie=v.verifie;clearTimeout(fige);direct='oui';recevoir(n)}catch{}},()=>{if(direct!=='oui'){direct='non';entete()}});
+  setInterval(entete,6e5)
+}).catch(()=>{$('maj').textContent='Impossible de charger les conditions. Rechargez la page.'});
+}</script></body></html>

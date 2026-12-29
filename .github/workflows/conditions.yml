@@ -1,0 +1,47 @@
+name: Conditions des pistes
+on:
+  schedule:
+    - cron: '17 * * * *'   # toutes les heures; GitHub peut retarder un passage de quelques minutes
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: conditions
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Relire les conditions
+        id: maj
+        continue-on-error: true   # en cas d'échec, l'ancien relevé reste en ligne et la page signale son âge
+        run: python3 outils/maj.py || { sleep 30; python3 outils/maj.py; }
+      - name: Enregistrer si les conditions ont changé
+        if: github.ref == 'refs/heads/main'
+        run: |
+          jq -S 'del(.verifie)' site/conditions.json > /tmp/nouveau
+          git show HEAD:site/conditions.json | jq -S 'del(.verifie)' > /tmp/ancien
+          if ! cmp -s /tmp/nouveau /tmp/ancien; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Conditions du $(jq -r .maj site/conditions.json)" site/conditions.json
+            git push || echo "::warning::Relevé publié, mais non enregistré dans le dépôt"
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: pages
+      - name: Signaler un échec de lecture
+        if: steps.maj.outcome == 'failure'
+        run: echo "::error::sommets.com n'a pas pu être relu" && exit 1
