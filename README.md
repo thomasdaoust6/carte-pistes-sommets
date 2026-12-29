@@ -1,5 +1,7 @@
 # Pistes ouvertes sur la carte
 
+**Voir la page : https://thomasdaoust6.github.io/carte-pistes-sommets/**
+
 Les conditions des pistes des Sommets, affichées sur la carte de chaque station.
 Page non officielle. Les conditions et les illustrations des cartes viennent de sommets.com et leur appartiennent.
 
@@ -10,4 +12,4 @@ Page non officielle. Les conditions et les illustrations des cartes viennent de 
   Ensuite : rendre le PDF à 144 ppp (`pdftoppm -r 144 -png -singlefile carte.pdf DOSSIER/hi_ss`),
   `coller_traces.py DOSSIER outils/traces.txt ss` pour chaque carte, puis `assembler_traces.py DOSSIER`.
 
-Première mise en ligne : Settings, Pages, Source « GitHub Actions ».
+La mise en ligne utilise Settings, Pages, Source « GitHub Actions ».
