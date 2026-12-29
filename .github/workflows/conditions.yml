@@ -1,7 +1,9 @@
 name: Conditions des pistes
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'   # GitHub saute beaucoup de passages : quatre essais par heure
+    # Heures UTC : de 6 h à 22 h à Montréal l'hiver (7 h à 23 h à l'heure avancée). Pause la nuit.
+    # GitHub saute beaucoup de passages, d'où quatre essais par heure.
+    - cron: '7,22,37,52 0-2,11-23 * * *'
   workflow_dispatch:
   push:
     branches: [main]

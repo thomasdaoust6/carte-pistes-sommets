@@ -222,9 +222,11 @@ addEventListener('hashchange',()=>D&&go(location.hash.slice(1)));
 const etroit=matchMedia('(max-width:700px),(max-height:500px)'),leg=()=>(etroit.matches?$('leg'):document.querySelector('.bar')).append($('stat'),$('niv'));etroit.addEventListener('change',leg);leg(); // légende sous la carte sur cellulaire
 let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(st&&w!==lastW){lastW=w;hide();size();reset()}});ro.observe(document.body);
 let direct='attente';
-function entete(){const e=$('maj'),v=D.verifie&&new Date(D.verifie),h=v?(Date.now()-v)/36e5:0;
+const nuit=t=>{const h=+new Intl.DateTimeFormat('en-CA',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Toronto'}).format(t);return h<6||h>=22}; // aucun relevé de 22 h à 6 h
+function age(v){let h=0;for(let t=+v;t<Date.now()&&h<=3;t+=9e5)if(!nuit(t))h+=.25;return h} // heures écoulées, sans compter la nuit
+function entete(){const e=$('maj'),v=D.verifie&&new Date(D.verifie),h=v?age(v):0,jour=v&&v.toDateString()===new Date().toDateString();
   let t='Conditions publiées par les Sommets le '+D.maj+'.';
-  if(direct==='oui'&&v)t+=h>3?' Attention : dernière vérification le '+v.toLocaleString('fr-CA',{dateStyle:'long',timeStyle:'short'})+'.':' Vérifié à '+v.toLocaleTimeString('fr-CA',{hour:'numeric',minute:'2-digit'})+'.';
+  if(direct==='oui'&&v)t+=h>3?' Attention : dernière vérification le '+v.toLocaleString('fr-CA',{dateStyle:'long',timeStyle:'short'})+'.':(jour?' Vérifié à '+v.toLocaleTimeString('fr-CA',{hour:'numeric',minute:'2-digit'}):' Vérifié le '+v.toLocaleString('fr-CA',{dateStyle:'long',timeStyle:'short'}))+'.'+(nuit(Date.now())?' Pause de nuit, reprise à 6 h.':'');
   if(direct==='attente')t+=' Recherche d’une mise à jour…';
   if(direct==='non')t+=' Relevé figé : connectez-vous à Claude pour voir la mise à jour horaire.';
   e.textContent=t}
