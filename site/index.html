@@ -26,7 +26,7 @@ nav button:focus-visible{outline-offset:-4px}
 .seg [aria-pressed=true]{background:light-dark(#1b2a5c,#eef2ff);color:light-dark(#fff,#17224a)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
 .key span{display:inline-flex;align-items:center;gap:7px}
-.key svg{width:34px;height:12px}
+.key svg{width:34px;height:12px}#niv svg{width:20px;height:16px}#niv span{gap:5px}
 #map{position:relative;margin:auto;background:#cfdcf3;overflow:hidden;user-select:none;-webkit-user-select:none}
 #svg{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 #svg.z{touch-action:none}#svg.drag{cursor:grabbing}
@@ -43,7 +43,9 @@ nav button:focus-visible{outline-offset:-4px}
 #svg.busy g.t:not(.hot){opacity:.3}
 #svg .hot .case{stroke:#ffc629;stroke-width:13;opacity:1}
 #noms{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#noms span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1;font-weight:600;padding:3px 6px;border-radius:6px;background:#fff;color:#17224a;box-shadow:0 0 0 1px #17224a26}
+#noms span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1;font-weight:600;padding:3px 6px;border-radius:6px;background:#fff;color:#17224a;box-shadow:0 0 0 1px #17224a26;display:flex;align-items:center}
+#noms i{display:flex;align-self:stretch;align-items:center;background:#fff;color:#17224a;margin:-3px 5px -3px -6px;padding:0 3px;border-radius:6px 0 0 6px}#noms .f i,#noms .n i{margin-right:0}
+#noms svg{width:18px;height:15px;display:block}
 #noms .o{background:#00713a;color:#fff}#noms .f{color:#b3131f}#noms .n{color:#56607f;font-weight:500}
 .zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
 .zoom button{width:44px;background:#fff;color:#17224a;border-radius:10px;font-size:22px;line-height:1;box-shadow:0 1px 5px #0005}
@@ -72,7 +74,7 @@ footer p{margin:0 0 6px;max-width:80ch}a{color:inherit}
 <span class="k"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="var(--off)" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/></svg>Fermée</span>
 <span class="k" id="kn"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="#7a84a3" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/></svg>Pas de ski de soirée</span>
 <span class="k"><svg viewBox="0 0 34 12"><path d="M5 6H29" stroke="currentColor" stroke-width="2.5"/><circle cx="5" cy="6" r="4.5" fill="currentColor"/><circle cx="29" cy="6" r="4.5" fill="currentColor"/></svg>↑ Remontée</span>
-</div></div>
+</div><div class="key" id="niv" aria-label="Niveaux"></div></div>
 <div id="map"><svg id="svg" role="img" aria-label="Carte des pistes; la liste complète est sous la carte"></svg><div id="noms" aria-hidden="true"></div>
 <div class="zoom"><button id="plus" aria-label="Agrandir">+</button><button id="moins" aria-label="Réduire">−</button><button id="fit" aria-label="Vue complète">Tout</button></div>
 <div id="tip" hidden></div></div>
@@ -86,6 +88,7 @@ const NOTES={avila:'La remontée « La Grosse Corde » est nommée « Fil neige 
 let D,T,st,q=new Date().getHours()>=16?1:0,f='tout',view,home,items=[],hot=null;
 const ICON={Facile:'<circle cx="11" cy="9" r="6.5" fill="#1f9d55"/>',Difficile:'<rect x="5" y="3" width="12" height="12" fill="#1a74c4"/>','Très difficile':'<path d="M11 1l8 8-8 8-8-8z" fill="currentColor"/>','Extrême':'<path d="M7 2l6 7-6 7-6-7zM15 2l6 7-6 7-6-7z" fill="currentColor"/>','Parc à neige':'<rect x="1" y="4" width="20" height="10" rx="5" fill="#ee7d15"/>'};
 const LIFT='<path d="M2 14L20 4" stroke="currentColor" stroke-width="2"/><circle cx="3" cy="13.500" r="3" fill="currentColor"/><circle cx="19" cy="4.500" r="3" fill="currentColor"/>';
+$('niv').innerHTML=Object.entries(ICON).map(([n,i])=>`<span><svg viewBox="0 0 22 18" aria-hidden="true">${i}</svg>${n}</span>`).join('');
 const cls=x=>x[3+q]===null?'n':x[3+q]?'o':'f';
 const mot=(v,l)=>v===null?'non offerte':v?'ouverte':'fermée';
 const cap=s=>s[0].toUpperCase()+s.slice(1);
@@ -115,9 +118,9 @@ function draw(){
       else if(c==='hit')el('circle',{class:c,cx:p[0][0],cy:p[0][1],r:14},g)}
     for(const p of P)if(l||p.length<2)for(const e of p.length>1?[p[0],p.at(-1)]:p)el('circle',{class:'end',cx:e[0],cy:e[1],r:p.length>1?5:8},g);
     const it={g,x,l,P};items.push(it);
-    g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!drag)show(it,e)});
-    g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&hot===it&&!drag)place(e)});
-    g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+    g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!drag&&performance.now()>calme)show(it,e)});
+    g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&hot===it&&!drag&&performance.now()>calme)place(e)});
+    g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&hot===it&&performance.now()>calme)hide()});
     g.addEventListener('click',e=>{if(moved<6){show(it,e);e.stopPropagation()}});
   }
   const m=45;b=[Math.max(0,b[0]-m),Math.max(0,b[1]-m),Math.min(C.w,b[2]+m),Math.min(C.h,b[3]+m)];
@@ -129,12 +132,12 @@ function size(){ // hauteur du cadre selon la station
   $('map').style.height=Math.round(Math.max(Math.min(300,W),Math.min(W*r,H)))+'px';
 }
 const ratio=()=>$('map').clientHeight/$('map').clientWidth;
-let raf=0;
+let raf=0,calme=0; // calme : ignore le survol pendant le défilement vers une piste choisie dans la liste
 const court=n=>n.replace(/^\(.*?\)\s*/,'').replace('Ski de randonnée | ','').replace(/ \(.*\)$/,'');
 function noms(){ // noms affichés là où il reste de la place, pistes ouvertes d'abord
   const N=$('noms'),W=N.clientWidth,H=N.clientHeight,k=W/view.w,pris=[[W-60,0,W,160]],R={o:0,f:1,n:2},out=[];
   const ord=[...items].sort((a,b)=>R[cls(a.x)]-R[cls(b.x)]||a.l-b.l);
-  for(const it of ord){const s=document.createElement('span');s.className=cls(it.x);s.textContent=(it.l?'↑ ':'')+court(it.x[0]);N.append(s);out.push([it,s])}
+  for(const it of ord){const s=document.createElement('span');s.className=cls(it.x);if(!it.l&&ICON[it.x[1]]){const i=document.createElement('i');i.innerHTML=`<svg viewBox="0 0 22 18">${ICON[it.x[1]]}</svg>`;s.append(i)}s.append((it.l?'↑ ':'')+court(it.x[0]));N.append(s);out.push([it,s])}
   const dim=out.map(([,s])=>[s.offsetWidth,s.offsetHeight]);
   out.forEach(([it,s],i)=>{const p=it.P.reduce((a,b)=>b.length>a.length?b:a),L=[0];for(let j=1;j<p.length;j++)L.push(L[j-1]+Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]));
     const[w,h]=dim[i];let ok=0;
@@ -184,7 +187,7 @@ function list(id,a,l){const R={o:0,f:1,n:2},u=$(id);u.replaceChildren();
     li.className=cls(x);b.innerHTML=`<svg viewBox="0 0 22 18" aria-hidden="true">${l?LIFT:ICON[x[1]]||''}</svg>`;
     n.textContent=x[0];m.textContent=cap(mot(x[3+q]));b.append(n,m);li.append(b);u.append(li);
     b.onclick=()=>{const it=items.find(i=>i.x===x);if(!it)return;const p=it.P.flat(),X=p.map(a=>a[0]),Y=p.map(a=>a[1]);
-      const cx=(Math.min(...X)+Math.max(...X))/2,cy=(Math.min(...Y)+Math.max(...Y))/2;view.x=cx-view.w/2;view.y=cy-view.w*ratio()/2;apply();show(it);
+      const cx=(Math.min(...X)+Math.max(...X))/2,cy=(Math.min(...Y)+Math.max(...Y))/2;view.x=cx-view.w/2;view.y=cy-view.w*ratio()/2;apply();show(it);calme=performance.now()+1000;
       $('map').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
   if(!u.children.length){const li=document.createElement('li');li.textContent='Aucune pour cette période.';u.append(li)}}
 function ui(){
