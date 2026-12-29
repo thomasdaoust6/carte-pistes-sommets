@@ -69,14 +69,15 @@ li span{flex:1}li em{font-style:normal;font-weight:600;font-size:14px}
 .o em{color:var(--ontxt)}.f em{color:var(--offtxt)}.n em{color:var(--soft);font-weight:500}
 footer{margin:34px 0 0;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 footer p{margin:0 0 6px;max-width:80ch}a{color:inherit}
-@media(max-width:600px){.in{padding:0 16px}.seg button{padding:0 11px}}
+#leg{display:none;flex-direction:column;gap:6px;padding-top:12px}#leg:has(.key){display:flex}
+@media(max-width:600px){.in{padding-inline:16px}.seg button{padding:0 11px}.bar{gap:8px 14px}h1{font-size:clamp(22px,7vw,28px)}}
 </style></head><body>
 <header><div class="in"><h1>Pistes ouvertes sur la carte</h1><p id="maj">Chargement des conditions…</p>
 <nav role="tablist" aria-label="Station" id="tabs"></nav></div></header>
 <div class="in bar">
 <div class="seg" id="quand" role="group" aria-label="Période"><button id="q0">Jour</button><button id="q1">Soir</button></div>
 <div class="seg" id="filtre" role="group" aria-label="Afficher"><button id="ftout">Tout</button><button id="fo">Ouvertes</button><button id="ff">Fermées</button></div>
-<div class="key">
+<div class="key" id="stat">
 <span class="k"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="var(--on)" stroke-width="5.5" stroke-linecap="round"/></svg>Ouverte</span>
 <span class="k"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="var(--off)" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/></svg>Fermée</span>
 <span class="k" id="kn"><svg viewBox="0 0 34 12"><path d="M3 6H31" stroke="#7a84a3" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/></svg>Pas de ski de soirée</span>
@@ -85,6 +86,7 @@ footer p{margin:0 0 6px;max-width:80ch}a{color:inherit}
 <div id="map"><svg id="svg" role="img" aria-label="Carte des pistes; la liste complète est sous la carte"></svg><div id="noms" aria-hidden="true"></div>
 <div class="zoom"><button id="plus" aria-label="Agrandir">+</button><button id="moins" aria-label="Réduire">−</button><button id="fit" aria-label="Vue complète">Tout</button></div>
 <div id="tip" hidden></div></div>
+<div class="in" id="leg"></div>
 <main class="in"><h2 id="hp">Pistes</h2><ul id="lp"></ul><h2 id="hr">Remontées</h2><ul id="lr"></ul>
 <footer><p>Page non officielle. Conditions et illustrations des cartes : <a href="https://www.sommets.com/fr/quoi-faire/ski-et-planche/conditions-des-pistes/">sommets.com</a>. Le relevé est revérifié environ toutes les heures; en cas de doute, consultez le site avant de partir.</p>
 <p id="note"></p></footer></main>
@@ -125,10 +127,6 @@ function draw(){
       else if(c==='hit')el('circle',{class:c,cx:p[0][0],cy:p[0][1],r:14},g)}
     for(const p of P)if(l||p.length<2)for(const e of p.length>1?[p[0],p.at(-1)]:p)el('circle',{class:'end',cx:e[0],cy:e[1],r:p.length>1?5:8},g);
     const it={g,x,l,P};items.push(it);
-    g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!drag&&performance.now()>calme)show(it,e)});
-    g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&hot===it&&!drag&&performance.now()>calme)place(e)});
-    g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&hot===it&&performance.now()>calme)hide()});
-    g.addEventListener('click',e=>{if(moved<6){show(it,e);e.stopPropagation()}});
   }
   const m=45;b=[Math.max(0,b[0]-m),Math.max(0,b[1]-m),Math.min(C.w,b[2]+m),Math.min(C.h,b[3]+m)];
   home=b;
@@ -187,7 +185,11 @@ addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
   pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=99;if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d}});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{pts.delete(e.pointerId);pinch=0;if(!pts.size){drag=false;$('svg').classList.remove('drag')}});
-$('svg').addEventListener('click',()=>{if(moved<6)hide()});
+const dans=(e,i,m)=>{const n=i.nom;if(!n?.isConnected||n.classList.contains('cache')&&i!==hot)return 0;const r=n.getBoundingClientRect();return e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m};
+const sous=(e,m)=>items.find(i=>dans(e,i,0))||items.find(i=>i.g.contains(e.target))||m&&items.find(i=>dans(e,i,m)); // le nom passe avant la ligne cachée dessous
+$('svg').addEventListener('click',e=>{if(moved<6){const it=sous(e,8);it?show(it,e):hide()}});
+$('svg').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||drag||performance.now()<calme)return;const it=sous(e,0);if(!it)hide();else if(it===hot)place(e);else show(it,e)});
+$('svg').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&performance.now()>calme)hide()});
 $('svg').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.004),e.clientX,e.clientY)},{passive:false});
 $('svg').addEventListener('dblclick',e=>zoom(1.8,e.clientX,e.clientY));
 $('plus').onclick=()=>zoom(1.5);$('moins').onclick=()=>zoom(1/1.5);$('fit').onclick=()=>{hide();reset()};
@@ -217,6 +219,7 @@ const again=()=>{hide();ui();draw();apply()};
 [0,1].forEach(i=>$('q'+i).onclick=()=>{q=i;again()});for(const k of['tout','o','f'])$('f'+k).onclick=()=>{f=k;again()};
 document.fonts?.ready.then(()=>st&&noms());
 addEventListener('hashchange',()=>D&&go(location.hash.slice(1)));
+const etroit=matchMedia('(max-width:700px),(max-height:500px)'),leg=()=>(etroit.matches?$('leg'):document.querySelector('.bar')).append($('stat'),$('niv'));etroit.addEventListener('change',leg);leg(); // légende sous la carte sur cellulaire
 let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(st&&w!==lastW){lastW=w;hide();size();reset()}});ro.observe(document.body);
 let direct='attente';
 function entete(){const e=$('maj'),v=D.verifie&&new Date(D.verifie),h=v?(Date.now()-v)/36e5:0;
