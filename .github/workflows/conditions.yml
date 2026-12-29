@@ -1,7 +1,7 @@
 name: Conditions des pistes
 on:
   schedule:
-    - cron: '17 * * * *'   # toutes les heures; GitHub peut retarder un passage de quelques minutes
+    - cron: '7,22,37,52 * * * *'   # GitHub saute beaucoup de passages : quatre essais par heure
   workflow_dispatch:
   push:
     branches: [main]
